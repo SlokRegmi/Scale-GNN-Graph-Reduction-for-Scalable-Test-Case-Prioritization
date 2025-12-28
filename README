@@ -1,0 +1,100 @@
+# Graph Neural Network for Test Case Prioritization (Scale-GNN)
+
+> GNN-based Test Case Prioritization (TCP) for faster fault detection in regression testing, with a scalable graph-reduction pipeline (Scale-GNN) and a lightweight GCN ranking model (ScaleGCN).  
+> Evaluated on synthetic + real-world style datasets and shows improved APFD and early-fault detection.
+
+---
+
+## 📌 What this project does
+
+Regression testing is expensive when test suites get big. Running *everything* every time is the classic “humans invented CI/CD and then made it slow” problem.
+
+This project prioritizes test cases so fault-revealing tests run earlier by:
+- Modeling **tests + program entities** as a **heterogeneous graph**
+- Learning **GNN embeddings** to rank tests by predicted fault-detection potential
+- Scaling to larger graphs via **Scale-GNN**: compression → pruning → coarsening
+
+Paper basis: *Graph Neural Network for Test Case Prioritization* :contentReference[oaicite:1]{index=1}
+
+---
+
+## 🧠 Core idea (Method Overview)
+
+### 1) Graph Representation
+We represent the test suite as a heterogeneous graph **G = (V, E)**:
+- **Test case nodes** (coverage + failure features)
+- **Program entity nodes** (methods/classes)
+- **Edges** from:
+  - dynamic execution traces
+  - static call relations
+  - historical fault propagation :contentReference[oaicite:2]{index=2}
+
+### 2) Scale-GNN: Three-stage Reduction Pipeline
+Scale-GNN compresses the original test dependency graph into a reduced graph **G′**:
+
+\[
+G′ = Ψ_{cluster}(Ω_{prune}(Θ_{encode}(G)))
+\]
+
+Stages:
+1. **Neural Feature Compression (Θ_encode)**  
+   Uses a Variational Graph Autoencoder (VGAE) to reduce feature dimensionality ~40–60%. :contentReference[oaicite:3]{index=3}
+2. **Fault-Centric Pruning (Ω_prune)**  
+   Removes edges with historical fault-correlation **ρ < 0.2**. :contentReference[oaicite:4]{index=4}
+3. **Spectral Graph Coarsening (Ψ_cluster)**  
+   Eigenvector-based clustering merges structurally similar nodes into super-nodes. :contentReference[oaicite:5]{index=5}
+
+### 3) ScaleGCN Ranking Model
+ScaleGCN is a **two-layer GCN** with global pooling + ranking head to output an ordering of tests by predicted fault relevance. :contentReference[oaicite:6]{index=6}
+
+---
+
+## 📦 Datasets (as described in the paper)
+
+Evaluation uses synthetic + larger-scale datasets including:
+- Synthetic-1 (100 tests)
+- Synthetic-2 (200 tests)
+- Synthetic-3 (500 tests)
+- Open-Source (500 tests)
+- Large-1 (2000 tests)
+- Large-2 (5000 tests)
+- Mozilla Firefox (500K+ tests) :contentReference[oaicite:7]{index=7}
+
+Faults are injected into ~5–10% of tests (per paper setup). :contentReference[oaicite:8]{index=8}
+
+---
+
+## 📏 Metrics
+
+Reported metrics:
+- **APFD** (Average Percentage of Faults Detected)
+- **Recall@10%**, **Precision@10%**
+- **Training time**
+- **Peak GPU memory** :contentReference[oaicite:9]{index=9}
+
+---
+
+## 🧪 Results Snapshot (from the paper)
+
+### APFD Comparison
+| Dataset | Baseline APFD | Scale-GNN APFD |
+|---|---:|---:|
+| Synthetic-1 | 0.62 | 0.86 |
+| Synthetic-2 | 0.60 | 0.88 |
+| Synthetic-3 | 0.58 | 0.92 |
+| Open-Source | 0.50 | 0.84 |
+| Large-1 (2k) | 0.47 | 0.89 |
+| Large-2 (5k) | 0.45 | 0.90 |
+| Mozilla Firefox | 0.38 | 0.82 | :contentReference[oaicite:10]{index=10}
+
+### Early Fault Detection
+Scale-GNN identifies **~72–88% of faults in the first 10% of tests**, reported as substantially earlier than baselines. :contentReference[oaicite:11]{index=11}
+
+### Efficiency Gains
+Scale-GNN reports:
+- **~3.1× faster training**
+- **~61% lower memory usage**
+- Feasibility improvements on larger graphs :contentReference[oaicite:12]{index=12}
+
+---
+
